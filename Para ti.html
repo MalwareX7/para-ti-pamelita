@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Para ti</title>
+<meta name="claude:search" content="Tarjeta romántica animada: un corazón hecho de muchos corazones pequeños que se arma solo y late sobre un fondo vino. Al tocar la pantalla salen más corazones. Dedicatoria, tarjeta de amor, corazón animado.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&display=swap">
+<style>
+/* VOICE ocasión, tierna
+   IDEA una dedicatoria que se arma sola
+   PICTURE un corazón de corazones que late
+   COLOUR vino, rosa, rojo
+   TYPE Playfair Display itálica
+   LAYOUT una sola pantalla, corazón y mensaje debajo */
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#3a0a1c;color:#ffe3ea;font-family:'Playfair Display',Georgia,serif;font-style:italic;overflow:hidden;touch-action:manipulation}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.msg{position:absolute;left:16px;right:16px;bottom:9%;text-align:center;pointer-events:none}
+h1{margin:0;font-size:clamp(36px,9vw,52px);font-weight:500;line-height:1.05}
+p{margin:12px 0 0;font-size:17px;color:#f7b6c8}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Un corazón hecho de corazones pequeños que late"></canvas>
+<div class="msg"><h1>Para ti</h1><p>Toca la pantalla</p></div>
+<script>
+{
+const c=document.getElementById('c'),x=c.getContext('2d');
+const cols=['#ff5c86','#ff9db5','#e8324f','#ffc9d6'];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0;
+const size=()=>{const d=Math.min(devicePixelRatio||1,2);W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);};
+size();addEventListener('resize',size);
+const pt=t=>[16*Math.sin(t)**3,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))];
+const shape=new Path2D();
+for(let i=0;i<=30;i++){const p=pt(i/30*Math.PI*2);shape.lineTo(p[0],p[1]);}
+const heart=(px,py,s,col,a,r)=>{x.save();x.translate(px,py);x.rotate(r);x.scale(s,s);x.globalAlpha=a;x.fillStyle=col;x.fill(shape);x.restore();};
+const dots=Array.from({length:650},(_,i)=>({t:Math.random()*Math.PI*2,k:.5+.5*Math.sqrt(Math.random()),s:.12+Math.random()*.2,c:cols[i%4],p:Math.random()*6.28,sx:Math.random(),sy:Math.random(),d:Math.random()*1.2}));
+let fly=[];
+c.addEventListener('pointerdown',e=>{
+  for(let i=0;i<22;i++){const a=Math.random()*6.28,v=1+Math.random()*4;
+    fly.push({x:e.clientX,y:e.clientY,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,s:.4+Math.random()*.6,c:cols[i%4],l:1,r:Math.random()-.5});}
+  fly=fly.slice(-250);
+});
+let t0=null;
+const draw=ms=>{
+  if(t0===null)t0=ms;
+  const t=still?10:(ms-t0)/1000;
+  const beat=still?1:1+.07*Math.abs(Math.sin(t*2.6))**6;
+  const sc=Math.min(W/40,H*.56/32,15)*beat,cx=W/2,cy=H*.4;
+  x.clearRect(0,0,W,H);
+  for(const d of dots){
+    const q=Math.min(1,Math.max(0,(t-d.d)/1.8)),e=1-(1-q)**3,p=pt(d.t),w=still?0:Math.sin(t*2+d.p)*1.5;
+    const tx=cx+p[0]*sc*d.k+w,ty=cy+p[1]*sc*d.k+w;
+    heart(d.sx*W+(tx-d.sx*W)*e,d.sy*H+(ty-d.sy*H)*e,d.s*sc/9,d.c,.2+.75*e,0);
+  }
+  for(const f of fly){f.x+=f.vx;f.y+=f.vy;f.vy+=.05;f.l-=.012;if(f.l>0)heart(f.x,f.y,f.s,f.c,f.l,f.r);}
+  fly=fly.filter(f=>f.l>0);
+  requestAnimationFrame(draw);
+};
+requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>
